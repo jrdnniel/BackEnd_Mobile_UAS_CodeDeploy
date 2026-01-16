@@ -1,0 +1,37 @@
+name: kopi_pintar
+description: Aplikasi untuk membantu petani kopi desa mendapatkan teknologi.
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.2
+  shared_preferences: ^2.2.2
+  sqflite: ^2.3.2
+  path: ^1.8.3
+  http: ^1.1.0 
+  path_provider: ^2.1.5
+  firebase_core: ^4.2.1
+  firebase_auth: ^6.1.2
+  google_sign_in: ^7.2.0
+  cloud_firestore: ^6.1.0
+  firebase_storage: ^13.0.4
+  image_picker: ^1.2.1
+  firebase_analytics: 
+  file_picker: ^10.3.7
+  permission_handler:
+  firebase_messaging:
+  googleapis_auth:
+  google_mobile_ads:
+
+dev_dependencies:
+  flutter_test: 
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
