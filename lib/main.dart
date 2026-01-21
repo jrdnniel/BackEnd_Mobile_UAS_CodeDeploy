@@ -1,4 +1,5 @@
 // lib/main.dart
+import 'package:flutter/foundation.dart'; // [PENTING] Untuk kIsWeb
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -8,7 +9,7 @@ import 'login_page.dart';
 import 'register_page.dart';  
 import 'home_page.dart';
 import 'about_page.dart';
-import 'language_helper.dart'; // [BARU] Jangan lupa import ini
+import 'language_helper.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -22,17 +23,20 @@ void main() async {
   // 1. Inisialisasi Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
-  ); //
+  );
 
-  // 2. Inisialisasi AdMob SDK
-  await MobileAds.instance.initialize(); //
+  // 2. Inisialisasi AdMob SDK (Hanya di HP, bukan Web)
+  if (!kIsWeb) {
+    await MobileAds.instance.initialize();
+  }
 
-  // 3. [BARU] Load Bahasa Terakhir User
-  // Ini penting agar saat aplikasi dibuka, langsung pakai bahasa yang disimpan
+  // 3. Load Bahasa
   await LanguageHelper.init();
 
-  // 4. Setup Notifikasi
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler); //
+  // 4. Setup Notifikasi (Hanya di HP untuk handler background)
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  }
 
   runApp(const MyApp());
 }
@@ -45,8 +49,6 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Kopi Pintar',
       debugShowCheckedModeBanner: false, 
-      
-      // TEMA COZY (Cream & Kopi)
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -74,15 +76,12 @@ class MyApp extends StatelessWidget {
           color: Colors.white,
           surfaceTintColor: Colors.white,
         ),
-      ), //
-      
+      ),
       initialRoute: '/login',
       routes: {
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),  
         '/home': (context) => const HomePage(),
-        
-        // [PERBAIKAN] Hapus parameter selectedLang, karena AboutPage sekarang mandiri
         '/about': (context) => const AboutPage(), 
       },
     );

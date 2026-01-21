@@ -1,5 +1,6 @@
 // lib/home_page.dart
-import 'dart:io';
+// [WEB FIX] Hapus import 'dart:io'; karena bikin crash di web
+import 'package:flutter/foundation.dart'; // Untuk kIsWeb & defaultTargetPlatform
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,8 +51,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _loadBannerAd() {
+    // [WEB FIX] Jangan load iklan di Web (karena belum support)
+    if (kIsWeb) return;
+
     _bannerAd = BannerAd(
-      adUnitId: Platform.isAndroid 
+      // Gunakan defaultTargetPlatform pengganti Platform.isAndroid
+      adUnitId: defaultTargetPlatform == TargetPlatform.android 
           ? 'ca-app-pub-3940256099942544/6300978111' 
           : 'ca-app-pub-3940256099942544/2934735716', 
       request: const AdRequest(),
@@ -77,6 +82,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _setupFCM() async {
+    // [WEB FIX] FCM Web butuh setup beda, kita skip dulu biar aman
+    if (kIsWeb) return; 
+
     FirebaseMessaging messaging = FirebaseMessaging.instance;
     await messaging.requestPermission(alert: true, badge: true, sound: true);
     String? token = await messaging.getToken();
@@ -86,7 +94,6 @@ class _HomePageState extends State<HomePage> {
 
     if (role == 'admin') {
       await messaging.subscribeToTopic('orders');
-      print("🔔 Admin Subscribed to 'orders'");
     } else {
       await messaging.unsubscribeFromTopic('orders'); 
     }
@@ -129,7 +136,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _gantiFoto() async {
     final picker = ImagePicker();
-    final pickedFile = await showModalBottomSheet<XFile?>(
+    // Gunakan XFile yang support web & mobile
+    final XFile? pickedFile = await showModalBottomSheet<XFile?>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -144,6 +152,7 @@ class _HomePageState extends State<HomePage> {
     if (pickedFile != null) {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
+        // Di web kita hanya simpan path, tapi belum bisa display FileImage
         await DatabaseHelper().updateFotoProfil(user.uid, pickedFile.path);
         setState(() => fotoPath = pickedFile.path);
       }
@@ -161,7 +170,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _manualRefresh({bool silent = false}) async {
     try {
       await ApiService.refreshHargaKopi();
-      if (!silent && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✨ Data diperbarui!'), backgroundColor: Colors.green, behavior: SnackBarBehavior.floating));
+      if (!silent && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🔄 Data diperbarui!'), backgroundColor: Colors.green, behavior: SnackBarBehavior.floating));
     } catch (e) { /* handle error */ }
   }
 
@@ -300,7 +309,7 @@ class _HomePageState extends State<HomePage> {
       await DatabaseHelper().tambahRiwayat(historyData);
 
       setState(() {
-        _selectedIndex = 2; // Pindah ke tab Riwayat
+        _selectedIndex = 2; 
       });
       _manualRefresh(silent: true);
     }
@@ -310,6 +319,21 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHeader() {
     var jam = DateTime.now().hour;
     String greeting = jam < 11 ? "Selamat Pagi" : jam < 15 ? "Selamat Siang" : jam < 18 ? "Selamat Sore" : "Selamat Malam";
+
+    // [WEB FIX] Logika Gambar Profil Web-Safe
+    ImageProvider? profileImage;
+    if (fotoPath != null && fotoPath!.isNotEmpty) {
+      if (kIsWeb) {
+         // Di Web, kita tidak bisa pakai FileImage. Gunakan Network jika URL, atau biarkan null (Icon).
+         // Jika fotoPath adalah Blob URL (hasil picker web), NetworkImage bisa membukanya.
+         if (fotoPath!.startsWith('http') || fotoPath!.startsWith('blob')) {
+            profileImage = NetworkImage(fotoPath!);
+         }
+      } else {
+         // Kode Mobile Asli (Tapi karena import dart:io dihapus, kita matikan dulu untuk versi ini)
+         // profileImage = FileImage(File(fotoPath!)); 
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 50, 20, 30),
@@ -335,8 +359,8 @@ class _HomePageState extends State<HomePage> {
                 CircleAvatar(
                   radius: 25,
                   backgroundColor: Colors.white,
-                  backgroundImage: (fotoPath != null && File(fotoPath!).existsSync()) ? FileImage(File(fotoPath!)) : null,
-                  child: (fotoPath == null) ? const Icon(Icons.person, color: Color(0xFF6F4E37)) : null,
+                  backgroundImage: profileImage,
+                  child: (profileImage == null) ? const Icon(Icons.person, color: Color(0xFF6F4E37)) : null,
                 ),
                 Positioned(
                   right: 0, bottom: 0,
@@ -430,7 +454,9 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 20),
                     _buildBannerCarousel(), 
                     const SizedBox(height: 24),
-                    if (_isBannerAdReady && _bannerAd != null)
+                    
+                    // [WEB FIX] Hanya tampilkan widget Iklan jika BUKAN Web
+                    if (!kIsWeb && _isBannerAdReady && _bannerAd != null)
                       Container(
                         margin: const EdgeInsets.only(bottom: 20),
                         width: _bannerAd!.size.width.toDouble(),
@@ -439,6 +465,7 @@ class _HomePageState extends State<HomePage> {
                       )
                     else 
                        const SizedBox(height: 10),
+                       
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
@@ -547,10 +574,9 @@ class _HomePageState extends State<HomePage> {
 
   // --- TAB 2: KHUSUS ADMIN (TAMPILAN NOTIFIKASI CLEAN & MODERN) ---
   Widget _buildAdminNotificationTab() {
-    return SafeArea( // Gunakan SafeArea karena Header dihapus
+    return SafeArea( 
       child: Column(
         children: [
-          // Judul Bagian
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
             child: Row(
@@ -742,6 +768,18 @@ class _HomePageState extends State<HomePage> {
 
   // --- TAB PROFIL ---
   Widget _buildProfileTab() {
+    // [WEB FIX] Logika Gambar Profil Web-Safe
+    ImageProvider? profileImage;
+    if (fotoPath != null && fotoPath!.isNotEmpty) {
+      if (kIsWeb) {
+         if (fotoPath!.startsWith('http') || fotoPath!.startsWith('blob')) {
+            profileImage = NetworkImage(fotoPath!);
+         }
+      } else {
+         // Matikan sementara FileImage untuk Android agar kode bisa satu file
+      }
+    }
+
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -755,8 +793,8 @@ class _HomePageState extends State<HomePage> {
                   child: CircleAvatar(
                     radius: 60,
                     backgroundColor: const Color(0xFFD7CCC8),
-                    backgroundImage: (fotoPath != null && File(fotoPath!).existsSync()) ? FileImage(File(fotoPath!)) : null,
-                    child: (fotoPath == null) ? const Icon(Icons.person, size: 60, color: Colors.white) : null,
+                    backgroundImage: profileImage,
+                    child: (profileImage == null) ? const Icon(Icons.person, size: 60, color: Colors.white) : null,
                   ),
                 ),
                 Positioned(
@@ -822,7 +860,6 @@ class _HomePageState extends State<HomePage> {
     bool isAdmin = (role == 'admin');
     final List<Widget> pages = [
       _buildBerandaTab(), 
-      // Tab 2 Dinamis: Admin -> Notifikasi Order, User -> Keranjang Belanja
       isAdmin 
         ? _buildAdminNotificationTab() 
         : const CartPage(), 

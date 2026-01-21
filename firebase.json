@@ -1,1 +1,36 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"petani-kopi-app","appId":"1:105970705095:android:31b9d99a121aeee2b054e2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"petani-kopi-app","configurations":{"android":"1:105970705095:android:31b9d99a121aeee2b054e2","web":"1:105970705095:web:14467a9990502033b054e2"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "petani-kopi-app",
+          "appId": "1:105970705095:android:31b9d99a121aeee2b054e2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    },
+    "dart": {
+      "lib/firebase_options.dart": {
+        "projectId": "petani-kopi-app",
+        "configurations": {
+          "android": "1:105970705095:android:31b9d99a121aeee2b054e2",
+          "web": "1:105970705095:web:14467a9990502033b054e2"
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
